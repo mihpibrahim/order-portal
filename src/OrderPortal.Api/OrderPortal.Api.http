@@ -1,0 +1,6 @@
+@OrderPortal.Api_HostAddress = http://localhost:5044
+
+GET {{OrderPortal.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

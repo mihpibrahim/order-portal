@@ -1,0 +1,19 @@
+# .NET build output
+bin/
+obj/
+TestResults/
+
+# Visual Studio / Rider
+.vs/
+*.user
+*.suo
+
+# Node (also covered in web/order-portal-web/.gitignore)
+node_modules/
+
+# Secrets and local configuration - never commit
+.env
+.env.*
+secrets.json
+appsettings.*.local.json
+*.pfx
