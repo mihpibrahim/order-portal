@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BuyerSession } from '../buyer/buyer-session';
+import { CartService } from '../cart/cart.service';
 import { PriceListItem } from './price-list-api';
 import { PriceListPage } from './price-list-page';
 
@@ -30,7 +31,7 @@ describe('PriceListPage', () => {
 
   const rows = () =>
     Array.from(page.querySelectorAll('tbody tr')).map((tr) =>
-      Array.from(tr.children).map((cell) => cell.textContent?.trim()),
+      Array.from(tr.children).slice(0, 3).map((cell) => cell.textContent?.trim()),
     );
 
   beforeEach(async () => {
@@ -93,7 +94,7 @@ describe('PriceListPage', () => {
   });
 
   it('shows a loading message while the prices are on their way', () => {
-    expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading prices…');
+    expect(page.querySelector('.loading[role="status"]')?.textContent).toContain('Loading prices…');
     expect(page.querySelector('table')?.getAttribute('aria-busy')).toBe('true');
     http.expectOne('/api/customers/1/price-list');
   });
@@ -124,5 +125,22 @@ describe('PriceListPage', () => {
     expect(page.textContent).toContain('No products on this price list');
     expect(page.textContent).toContain('Crescent Traders has no prices set up yet.');
     expect(page.querySelector('table')).toBeNull();
+  });
+
+  it('adds a product to the cart from its row', async () => {
+    http.expectOne('/api/customers/1/price-list').flush(CRESCENT);
+    await settle();
+    const cart = TestBed.inject(CartService);
+
+    const addRice = page.querySelector('button[aria-label="Add Basmati Rice to cart"]') as HTMLButtonElement;
+    addRice.click();
+    await settle();
+
+    expect(cart.lines()).toEqual([{ sku: 'RICE-5KG', quantity: 1 }]);
+    expect(page.querySelector('.added')?.textContent).toContain('Basmati Rice added to cart');
+
+    addRice.click();
+    await settle();
+    expect(cart.lines()).toEqual([{ sku: 'RICE-5KG', quantity: 2 }]);
   });
 });

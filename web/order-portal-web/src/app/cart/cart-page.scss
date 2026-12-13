@@ -1,0 +1,22 @@
+.c-product { width: 28%; }
+.c-unit { width: 16%; }
+.c-num { width: 14%; }
+
+.notice {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 12px 12px 16px;
+  background: #eef4fa; border: 1px solid #b9cfe3; border-radius: 8px;
+  svg { flex-shrink: 0; }
+  p { margin: 0; flex: 1; min-width: 0; }
+  .btn-q { height: 36px; padding: 0 12px; color: var(--ink); background: transparent; border-color: #9fb7cf; }
+  .btn-q:hover { background: #dce8f3; }
+}
+
+.qty {
+  width: 76px; height: 40px; box-sizing: border-box; padding: 0 10px; font: inherit; text-align: right;
+  font-variant-numeric: tabular-nums; color: var(--ink); background: #fff;
+  border: 1px solid var(--input-border); border-radius: 6px;
+}
+
+.busy { opacity: 0.6; }
+.total { font-size: 18px; font-weight: 700; white-space: nowrap; }
+.back { margin: 20px 0 0; a { font-weight: 600; } }

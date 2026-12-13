@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
+import { CartService } from './cart/cart.service';
 
 describe('App shell', () => {
   async function start() {
@@ -49,5 +50,21 @@ describe('App shell', () => {
 
     http.expectOne('/api/customers/3/price-list');
     expect(el.querySelector('.sub')?.textContent).toContain('Northside Supplies');
+  });
+
+  it('shows a Cart link in the header with the number of items', async () => {
+    const { el, fixture } = await start();
+    const link = el.querySelector('app-cart-link a') as HTMLAnchorElement;
+    expect(link.getAttribute('aria-label')).toBe('Cart, 0 items');
+    expect(link.getAttribute('href')).toBe('/cart');
+
+    const cart = TestBed.inject(CartService);
+    cart.add('RICE-5KG');
+    cart.add('OIL-3L');
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(link.getAttribute('aria-label')).toBe('Cart, 2 items');
+    expect(link.querySelector('.count')?.textContent?.trim()).toBe('2');
   });
 });

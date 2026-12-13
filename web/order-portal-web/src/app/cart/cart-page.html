@@ -1,0 +1,92 @@
+<div class="head">
+  <div>
+    <h1>Cart</h1>
+    <p class="sub">Buying as {{ session.customer().name }} · {{ summary() }}</p>
+  </div>
+</div>
+
+<div role="status">
+  @if (cart.notice(); as notice) {
+    <div class="notice">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F5F8B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 11v5.5"></path><path d="M12 7.5h.01"></path></svg>
+      <p><strong>You're now buying as {{ notice.customerName }}.</strong> Your cart was cleared because each customer has its own prices.</p>
+      <button type="button" class="btn btn-q" (click)="cart.dismissNotice()">Dismiss</button>
+    </div>
+  }
+</div>
+
+@if (cart.productCount() === 0) {
+  <div class="empty">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#8A94A3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6.2"></path></svg>
+    <h2>Your cart is empty</h2>
+    <p>Add products from the price list to start an order.</p>
+    <a routerLink="/price-list" class="btn btn-p">Go to price list</a>
+  </div>
+} @else if (cart.quoteStatus() === 'error') {
+  <div class="error" role="alert">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B42318" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7.5v5.5"></path><path d="M12 16.5h.01"></path></svg>
+    <div>
+      <h2>Cart total not available</h2>
+      <p>We couldn't get the cart total from the server. Check your connection, then try again.</p>
+      <button type="button" class="btn btn-p" (click)="cart.retry()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"></path><path d="M20 4v5h-5"></path></svg>
+        Retry
+      </button>
+    </div>
+  </div>
+} @else if (rows().length === 0) {
+  <p class="loading" role="status">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F5F8B" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>
+    Loading cart…
+  </p>
+} @else {
+  @let quote = cart.quote();
+  @let updating = cart.quoteStatus() === 'loading';
+  @if (updating) {
+    <p class="loading" role="status">Updating total…</p>
+  }
+  <div class="table-scroll">
+    <table class="t" [class.busy]="updating" [attr.aria-busy]="updating">
+      <caption class="sr">Cart for {{ session.customer().name }}</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="c-product">Product</th>
+          <th scope="col" class="c-unit">Unit</th>
+          <th scope="col" class="c-num num">Unit price (Rs)</th>
+          <th scope="col" class="c-num num">Quantity</th>
+          <th scope="col" class="c-num num">Line total (Rs)</th>
+          <th scope="col" class="c-num num"><span class="sr">Remove</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.sku) {
+          <tr>
+            <th scope="row">{{ row.name }}</th>
+            <td class="muted">{{ row.unit }}</td>
+            <td class="num">{{ row.unitPrice | number: '1.0-2' : 'en-US' }}</td>
+            <td class="num">
+              <label class="sr" [attr.for]="'qty-' + row.sku">Quantity for {{ row.name }}</label>
+              <input class="qty" type="number" min="1" [max]="maxQuantity" step="1" inputmode="numeric"
+                [id]="'qty-' + row.sku" [value]="row.quantity" (change)="changeQuantity(row.sku, $event)" />
+            </td>
+            <td class="num strong">{{ row.lineTotal | number: '1.0-2' : 'en-US' }}</td>
+            <td class="num">
+              <button type="button" class="btn btn-q" [attr.aria-label]="'Remove ' + row.name + ' from cart'" (click)="cart.remove(row.sku)">Remove</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Cart total</th>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td class="num total">Rs {{ quote?.total | number: '1.0-2' : 'en-US' }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="back"><a routerLink="/price-list">← Back to price list</a></p>
+}

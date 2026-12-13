@@ -1,8 +1,9 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { BuyerSession } from '../buyer/buyer-session';
+import { CartService } from '../cart/cart.service';
 import { PriceListApi, PriceListItem } from './price-list-api';
 
 type PriceListState =
@@ -22,6 +23,7 @@ const LOADING: PriceListState = { status: 'loading' };
 export class PriceListPage {
   protected readonly session = inject(BuyerSession);
   private readonly api = inject(PriceListApi);
+  private readonly cart = inject(CartService);
 
   private readonly attempt = signal(0);
   private readonly request = computed(() => ({
@@ -44,6 +46,12 @@ export class PriceListPage {
     { initialValue: LOADING },
   );
 
+  // "<product> added to cart". Forgotten when the customer changes, because the cart is cleared then.
+  protected readonly added = linkedSignal<number, string | null>({
+    source: this.session.customerId,
+    computation: () => null,
+  });
+
   protected readonly skeletonRows = [
     [52, 60, 50],
     [40, 70, 50],
@@ -53,5 +61,10 @@ export class PriceListPage {
 
   protected retry(): void {
     this.attempt.update((n) => n + 1);
+  }
+
+  protected addToCart(item: PriceListItem): void {
+    this.cart.add(item.sku);
+    this.added.set(item.name);
   }
 }
