@@ -1,13 +1,12 @@
 ﻿using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace OrderPortal.Api.Tests;
 
-public class WeatherForecastTests : IClassFixture<WebApplicationFactory<Program>>
+public class WeatherForecastTests : IClassFixture<TestApiFactory>
 {
     private readonly HttpClient _client;
 
-    public WeatherForecastTests(WebApplicationFactory<Program> factory)
+    public WeatherForecastTests(TestApiFactory factory)
     {
         _client = factory.CreateClient();
     }
