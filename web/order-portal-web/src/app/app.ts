@@ -1,25 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { RouterOutlet } from '@angular/router';
-
-type HealthState = 'checking' | 'connected' | 'unreachable';
+import { Component } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { BuyingAsPicker } from './buyer/buying-as-picker';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink, BuyingAsPicker],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
+  styleUrl: './app.scss',
 })
-export class App {
-  private readonly http = inject(HttpClient);
-
-  protected readonly title = signal('order-portal-web');
-  protected readonly health = signal<HealthState>('checking');
-
-  constructor() {
-    this.http.get<{ status: string }>('/api/health').subscribe({
-      next: (body) => this.health.set(body.status === 'ok' ? 'connected' : 'unreachable'),
-      error: () => this.health.set('unreachable'),
-    });
-  }
-}
+export class App {}

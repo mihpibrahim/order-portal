@@ -1,0 +1,8 @@
+:host { display: block; min-height: 100vh; }
+.top { background: var(--surface); border-bottom: 1px solid var(--border); }
+.top-inner {
+  max-width: 1200px; margin: 0 auto; padding: 12px 32px; box-sizing: border-box; min-height: 64px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+}
+.brand, .brand:hover { font-size: 18px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.page { max-width: 1200px; margin: 0 auto; padding: 32px; box-sizing: border-box; }

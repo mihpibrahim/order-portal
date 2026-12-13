@@ -1,51 +1,53 @@
-import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
+import { routes } from './app.routes';
 
-describe('App', () => {
-  let http: HttpTestingController;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    }).compileComponents();
-    http = TestBed.inject(HttpTestingController);
-  });
-
-  it('should create the app', () => {
+describe('App shell', () => {
+  async function start() {
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, order-portal-web');
-  });
-
-  it('should show "API connected" when /api/health answers ok', async () => {
-    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/');
     fixture.detectChanges();
-    http.expectOne('/api/health').flush({ status: 'ok' });
     await fixture.whenStable();
     fixture.detectChanges();
+    return {
+      el: fixture.nativeElement as HTMLElement,
+      http: TestBed.inject(HttpTestingController),
+      router: TestBed.inject(Router),
+      fixture,
+    };
+  }
 
-    const status = (fixture.nativeElement as HTMLElement).querySelector('.health-status');
-    expect(status?.textContent?.trim()).toBe('API connected');
+  it('opens the price list as the start page', async () => {
+    const { router, http } = await start();
+    expect(router.url).toBe('/price-list');
+    http.expectOne('/api/customers/1/price-list');
   });
 
-  it('should show "API not reachable" when /api/health fails', async () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    http.expectOne('/api/health').flush('error', { status: 500, statusText: 'Server Error' });
-    await fixture.whenStable();
-    fixture.detectChanges();
+  it('offers the three seeded customers in a "Buying as" picker marked temporary', async () => {
+    const { el, http } = await start();
+    const options = Array.from(el.querySelectorAll('#buying-as option')).map((o) => o.textContent?.trim());
+    expect(options).toEqual(['Crescent Traders', 'Blue Harbor Mart', 'Northside Supplies']);
+    expect(el.querySelector('#buying-as-note')?.textContent).toContain('Temporary · until sign-in');
+    http.expectOne('/api/customers/1/price-list');
+  });
 
-    const status = (fixture.nativeElement as HTMLElement).querySelector('.health-status');
-    expect(status?.textContent?.trim()).toBe('API not reachable');
+  it('reloads the price list when the buyer picks another customer', async () => {
+    const { el, http, fixture } = await start();
+    http.expectOne('/api/customers/1/price-list').flush([]);
+
+    const select = el.querySelector('#buying-as') as HTMLSelectElement;
+    select.value = '3';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    http.expectOne('/api/customers/3/price-list');
+    expect(el.querySelector('.sub')?.textContent).toContain('Northside Supplies');
   });
 });
