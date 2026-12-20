@@ -66,12 +66,18 @@
             <td class="num">{{ row.unitPrice | number: '1.0-2' : 'en-US' }}</td>
             <td class="num">
               <label class="sr" [attr.for]="'qty-' + row.sku">Quantity for {{ row.name }}</label>
-              <input class="qty" type="number" min="1" [max]="maxQuantity" step="1" inputmode="numeric"
+              <input class="qty" type="number" [min]="minQuantity" [max]="maxQuantity" step="1" inputmode="numeric"
+                [class.invalid]="invalidSkus().has(row.sku)"
+                [attr.aria-invalid]="invalidSkus().has(row.sku)"
+                [attr.aria-describedby]="invalidSkus().has(row.sku) ? 'qty-error-' + row.sku : null"
                 [id]="'qty-' + row.sku" [value]="row.quantity" (change)="changeQuantity(row.sku, $event)" />
+              @if (invalidSkus().has(row.sku)) {
+                <p class="qty-error" role="alert" [id]="'qty-error-' + row.sku">Enter a whole number from 1 to 999.</p>
+              }
             </td>
             <td class="num strong">{{ row.lineTotal | number: '1.0-2' : 'en-US' }}</td>
             <td class="num">
-              <button type="button" class="btn btn-q" [attr.aria-label]="'Remove ' + row.name + ' from cart'" (click)="cart.remove(row.sku)">Remove</button>
+              <button type="button" class="btn btn-q" [attr.aria-label]="'Remove ' + row.name + ' from cart'" (click)="remove(row.sku)">Remove</button>
             </td>
           </tr>
         }

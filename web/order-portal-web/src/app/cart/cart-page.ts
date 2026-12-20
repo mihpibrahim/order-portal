@@ -1,8 +1,8 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BuyerSession } from '../buyer/buyer-session';
-import { CartService, MAX_QUANTITY } from './cart.service';
+import { CartService, MAX_QUANTITY, MIN_QUANTITY, isAllowedQuantity } from './cart.service';
 
 @Component({
   selector: 'app-cart-page',
@@ -13,7 +13,14 @@ import { CartService, MAX_QUANTITY } from './cart.service';
 export class CartPage {
   protected readonly session = inject(BuyerSession);
   protected readonly cart = inject(CartService);
+  protected readonly minQuantity = MIN_QUANTITY;
   protected readonly maxQuantity = MAX_QUANTITY;
+
+  // Lines whose typed quantity is not allowed. Reset when the buyer switches customer.
+  protected readonly invalidSkus = linkedSignal({
+    source: () => this.session.customer(),
+    computation: (): ReadonlySet<string> => new Set<string>(),
+  });
 
   protected readonly summary = computed(() => {
     const products = this.cart.productCount();
@@ -35,7 +42,26 @@ export class CartPage {
 
   protected changeQuantity(sku: string, event: Event): void {
     const input = event.target as HTMLInputElement;
-    // Show the kept value, e.g. 1 when the buyer typed 0.
-    input.value = String(this.cart.setQuantity(sku, parseInt(input.value, 10)));
+    const typed = input.value.trim() === '' ? NaN : Number(input.value);
+    if (!isAllowedQuantity(typed)) {
+      // Not saved, nothing sent to the server. The cart keeps its last good quantity.
+      this.invalidSkus.update((skus) => new Set(skus).add(sku));
+      return;
+    }
+    this.clearInvalid(sku);
+    this.cart.setQuantity(sku, typed);
+  }
+
+  protected remove(sku: string): void {
+    this.clearInvalid(sku);
+    this.cart.remove(sku);
+  }
+
+  private clearInvalid(sku: string): void {
+    this.invalidSkus.update((skus) => {
+      const next = new Set(skus);
+      next.delete(sku);
+      return next;
+    });
   }
 }

@@ -4,8 +4,14 @@ import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { BuyerSession } from '../buyer/buyer-session';
 import { CartLine, CartQuote, CartQuoteApi } from './cart-api';
 
+export const MIN_QUANTITY = 1;
 /** The largest quantity for one line. The API refuses anything above this. */
-export const MAX_QUANTITY = 9999;
+export const MAX_QUANTITY = 999;
+
+/** The cart rule: a whole number from 1 to 999. The API enforces the same rule. */
+export function isAllowedQuantity(quantity: number): boolean {
+  return Number.isInteger(quantity) && quantity >= MIN_QUANTITY && quantity <= MAX_QUANTITY;
+}
 
 interface CartState {
   lines: CartLine[];
@@ -111,7 +117,7 @@ export class CartService {
 
   /** Sets a quantity (whole number, 1 to MAX_QUANTITY) and returns the value that was kept. */
   setQuantity(sku: string, quantity: number): number {
-    const kept = Math.min(MAX_QUANTITY, Math.max(1, Number.isFinite(quantity) ? Math.trunc(quantity) : 1));
+    const kept = Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Number.isFinite(quantity) ? Math.trunc(quantity) : MIN_QUANTITY));
     this.cart.update((cart) => ({
       ...cart,
       lines: cart.lines.map((line) => (line.sku === sku ? { ...line, quantity: kept } : line)),

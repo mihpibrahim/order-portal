@@ -113,12 +113,14 @@ public class CartQuoteTests : IClassFixture<SqliteApiFactory>
         Assert.Equal(0m, quote.Total);
     }
 
-    [Fact]
-    public async Task QuantityAtTheMaximum_IsAccepted()
+    [Theory]
+    [InlineData(1, 2450)]
+    [InlineData(999, 2_447_550)]
+    public async Task QuantityAtTheLimits_IsAccepted(int quantity, int expectedTotal)
     {
-        var quote = await QuoteAsync(1, Line("RICE-5KG", CartController.MaxQuantityPerLine));
+        var quote = await QuoteAsync(1, Line("RICE-5KG", quantity));
 
-        Assert.Equal(24_497_550m, quote.Total);
+        Assert.Equal((decimal)expectedTotal, quote.Total);
     }
 
     [Fact]
@@ -162,32 +164,29 @@ public class CartQuoteTests : IClassFixture<SqliteApiFactory>
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public async Task QuantityLessThanOne_Returns400WithAClearMessage(int quantity)
+    [InlineData("0")]
+    [InlineData("1000")]
+    [InlineData("2.5")]
+    public async Task QuantityOutsideTheRule_Returns400NamingTheLine(string quantity)
     {
-        var response = await PostAsync(_client, 1, Line("RICE-5KG", quantity));
-
-        Assert.Equal("Quantity for 'RICE-5KG' must be at least 1.", await ProblemDetailAsync(response));
-    }
-
-    [Fact]
-    public async Task QuantityAboveTheMaximum_Returns400WithAClearMessage()
-    {
-        var response = await PostAsync(_client, 1, Line("RICE-5KG", CartController.MaxQuantityPerLine + 1));
-
-        Assert.Equal("Quantity for 'RICE-5KG' can be at most 9,999.", await ProblemDetailAsync(response));
-    }
-
-    [Fact]
-    public async Task QuantityThatIsNotAWholeNumber_Returns400()
-    {
-        var response = await _client.PostAsJsonAsync("/api/customers/1/cart/quote", new
-        {
-            lines = new[] { new { sku = "RICE-5KG", quantity = 1.5 } },
-        });
+        // Raw JSON, so 2.5 reaches the server exactly as a browser could send it.
+        // The bad line is the second one, so the message must say "Line 2".
+        var json = $$"""{"lines":[{"sku":"OIL-3L","quantity":1},{"sku":"RICE-5KG","quantity":{{quantity}}}]}""";
+        var response = await _client.PostAsync("/api/customers/1/cart/quote",
+            new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Line 2: quantity for 'RICE-5KG' must be a whole number from 1 to 999.",
+            await ProblemDetailAsync(response));
+    }
+
+    [Fact]
+    public async Task NegativeQuantity_Returns400NamingTheLine()
+    {
+        var response = await PostAsync(_client, 1, Line("RICE-5KG", -1));
+
+        Assert.Equal("Line 1: quantity for 'RICE-5KG' must be a whole number from 1 to 999.",
+            await ProblemDetailAsync(response));
     }
 
     [Fact]

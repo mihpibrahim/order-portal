@@ -161,6 +161,60 @@ describe('CartPage', () => {
     expect(page.querySelector('.notice')).toBeNull();
   });
 
+  it('refuses a quantity outside 1 to 999 and shows a message next to that line', async () => {
+    cart.add('RICE-5KG');
+    await settle();
+    http.expectOne(CUSTOMER_1).flush(answer(2450, rice(2450, 1, 2450)));
+    await settle();
+
+    const message = () => page.querySelector('#qty-error-RICE-5KG');
+    const input = () => page.querySelector('#qty-RICE-5KG') as HTMLInputElement;
+
+    for (const bad of ['0', '1000', '2.5', '']) {
+      setQuantity('RICE-5KG', bad);
+      await settle();
+      expect(message()?.textContent?.trim()).toBe('Enter a whole number from 1 to 999.');
+      expect(input().getAttribute('aria-invalid')).toBe('true');
+      expect(input().getAttribute('aria-describedby')).toBe('qty-error-RICE-5KG');
+      http.expectNone(CUSTOMER_1); // nothing is sent to the server
+      expect(cart.lines()).toEqual([{ sku: 'RICE-5KG', quantity: 1 }]); // the cart keeps its last good quantity
+      expect(total()).toBe('Rs 2,450');
+    }
+
+    setQuantity('RICE-5KG', '999');
+    await settle();
+    expect(message()).toBeNull();
+    const accepted = http.expectOne(CUSTOMER_1);
+    expect(accepted.request.body.lines).toEqual([{ sku: 'RICE-5KG', quantity: 999 }]);
+    accepted.flush(answer(2447550, rice(2450, 999, 2447550)));
+    await settle();
+    expect(total()).toBe('Rs 2,447,550');
+
+    setQuantity('RICE-5KG', '1000');
+    await settle();
+    expect(message()).not.toBeNull();
+    setQuantity('RICE-5KG', '3');
+    await settle();
+    expect(message()).toBeNull();
+    http.expectOne(CUSTOMER_1).flush(answer(7350, rice(2450, 3, 7350)));
+  });
+
+  it('removes the message together with the line it belongs to', async () => {
+    cart.add('RICE-5KG');
+    await settle();
+    http.expectOne(CUSTOMER_1).flush(answer(2450, rice(2450, 1, 2450)));
+    await settle();
+
+    setQuantity('RICE-5KG', '0');
+    await settle();
+    expect(page.querySelector('.qty-error')).not.toBeNull();
+
+    (page.querySelector('button[aria-label="Remove Basmati Rice from cart"]') as HTMLButtonElement).click();
+    await settle();
+    expect(page.querySelector('.qty-error')).toBeNull();
+    expect(page.textContent).toContain('Your cart is empty');
+  });
+
   it('shows an error message with Retry when the total cannot be loaded', async () => {
     cart.add('RICE-5KG');
     await settle();

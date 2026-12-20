@@ -143,10 +143,11 @@ describe('CartService', () => {
     expect(cart.quote()?.total).toBe(7350);
   });
 
-  it('keeps a quantity between 1 and the largest the API accepts', () => {
+  it('keeps a quantity between 1 and 999', () => {
+    expect(MAX_QUANTITY).toBe(999);
     expect(cart.setQuantity('RICE-5KG', 0)).toBe(1);
     expect(cart.setQuantity('RICE-5KG', 2.7)).toBe(2);
-    expect(cart.setQuantity('RICE-5KG', 20000)).toBe(MAX_QUANTITY);
+    expect(cart.setQuantity('RICE-5KG', 20000)).toBe(999);
     expect(cart.setQuantity('RICE-5KG', NaN)).toBe(1);
   });
 });

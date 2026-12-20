@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OrderPortal.Api.Data;
+using OrderPortal.Api.Orders;
 
 namespace OrderPortal.Api.Controllers;
 
@@ -8,7 +9,6 @@ namespace OrderPortal.Api.Controllers;
 [Route("api/customers/{customerId:int}/cart")]
 public class CartController(OrderPortalDbContext db) : ControllerBase
 {
-    public const int MaxQuantityPerLine = 9999;
     private const int MaxSkuLength = 50;
 
     /// <summary>
@@ -47,14 +47,10 @@ public class CartController(OrderPortalDbContext db) : ControllerBase
             }
 
             var shownSku = Shown(line.Sku);
-            if (line.Quantity < 1)
+            var quantityProblem = QuantityRule.Check(line.Quantity, i + 1, shownSku);
+            if (quantityProblem is not null)
             {
-                return Invalid($"Quantity for '{shownSku}' must be at least 1.");
-            }
-
-            if (line.Quantity > MaxQuantityPerLine)
-            {
-                return Invalid($"Quantity for '{shownSku}' can be at most {MaxQuantityPerLine:N0}.");
+                return Invalid(quantityProblem);
             }
 
             if (!seen.Add(line.Sku))
@@ -88,8 +84,10 @@ public class CartController(OrderPortalDbContext db) : ControllerBase
                 return Invalid($"Product '{product.Sku}' is not on this customer's price list.");
             }
 
+            // The quantity was checked above: it is a whole number from 1 to 999.
+            var quantity = (int)line.Quantity;
             quoteLines.Add(new CartQuoteLine(
-                product.Sku, product.Name, product.Unit, unitPrice, line.Quantity, unitPrice * line.Quantity));
+                product.Sku, product.Name, product.Unit, unitPrice, quantity, unitPrice * quantity));
         }
 
         return new CartQuote(quoteLines, quoteLines.Sum(l => l.LineTotal));
@@ -105,7 +103,8 @@ public class CartController(OrderPortalDbContext db) : ControllerBase
 // No price anywhere in the request: the server decides the price.
 public record CartQuoteRequest(List<CartLineRequest?>? Lines);
 
-public record CartLineRequest(string? Sku, int Quantity);
+// Quantity is read as a decimal so that 2.5 reaches QuantityRule and gets a clear message.
+public record CartLineRequest(string? Sku, decimal Quantity);
 
 public record CartQuote(List<CartQuoteLine> Lines, decimal Total);
 
